@@ -26,12 +26,12 @@ function Navbar({ signOut, user, onSignInClick }) {
       </div>
       <div className="nav-right">
         <a 
-          href="https://www.awswithchetan.com" 
+          href="https://akash-rajmane-portfolio.netlify.app" 
           target="_blank" 
           rel="noopener noreferrer"
           className="website-link"
         >
-          🌐 awswithchetan.com
+          🌐 akash-rajmane-portfolio.netlify.app
         </a>
         {user ? (
           <div className="user-info">
