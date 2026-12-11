@@ -6,7 +6,7 @@ phases:
       nodejs: 20
     commands:
       - node --version && npm --version
-      - npm ci
+      - npm install --legacy-peer-deps --no-audit --no-fund
   build:
     commands:
       - echo "Building React application..."
