@@ -1,0 +1,47 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 20
+    commands:
+      - node --version && npm --version
+      - npm ci
+  build:
+    commands:
+      - echo "Building React application..."
+      - npm run build
+  post_build:
+    commands:
+      - |
+        if [ "${CODEBUILD_BUILD_SUCCEEDING:-1}" != "1" ]; then
+          echo "Build phase failed; skipping S3 deploy and CloudFront invalidation."
+          exit 1
+        fi
+      - |
+        if [ -z "${S3_BUCKET:-}" ] || [ -z "${CLOUDFRONT_DISTRIBUTION_ID:-}" ]; then
+          echo "ERROR: S3_BUCKET and CLOUDFRONT_DISTRIBUTION_ID environment variables must be set."
+          exit 1
+        fi
+      - echo "Syncing build assets to s3://${S3_BUCKET} (preserving images/*)..."
+      - |
+        aws s3 sync build/ "s3://${S3_BUCKET}" \
+          --delete \
+          --exclude "images/*" \
+          --exclude "index.html" \
+          --exclude "asset-manifest.json" \
+          --exclude "manifest.json" \
+          --cache-control "public, max-age=31536000, immutable"
+      - echo "Uploading HTML and manifest files with no-cache headers..."
+      - |
+        for file in index.html asset-manifest.json manifest.json; do
+          if [ -f "build/$file" ]; then
+            aws s3 cp "build/$file" "s3://${S3_BUCKET}/$file" \
+              --cache-control "no-cache, no-store, must-revalidate"
+          fi
+        done
+      - echo "Invalidating CloudFront distribution ${CLOUDFRONT_DISTRIBUTION_ID}..."
+      - |
+        aws cloudfront create-invalidation \
+          --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" \
+          --paths "/*"
